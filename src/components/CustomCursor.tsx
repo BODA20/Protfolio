@@ -84,18 +84,18 @@ const CustomCursor = () => {
       <div
         ref={outerRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed top-0 left-0 z-[90] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full transition-[width,height,background-color,border-color,opacity] duration-200 ease-out will-change-transform ${
+        className={`pointer-events-none fixed top-0 left-0 z-[90] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full transition-[width,height,padding,background-color,border-color,opacity] duration-200 ease-out will-change-transform ${
           visible ? 'opacity-100' : 'opacity-0'
         } ${
           cursorLabel
-            ? 'h-16 w-16 bg-cyan-400 text-slate-950 border border-cyan-200 shadow-[0_0_24px_rgba(0,212,255,0.55)]'
+            ? 'h-10 px-4 min-w-[4.5rem] bg-cyan-400 text-slate-950 border border-cyan-200 shadow-[0_0_24px_rgba(0,212,255,0.55)]'
             : isInteractive
             ? 'h-12 w-12 border border-cyan-400/90 bg-cyan-400/10 mix-blend-difference'
             : 'h-8 w-8 border border-cyan-400/60 bg-transparent mix-blend-difference'
         }`}
       >
         {cursorLabel && (
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-widest">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest whitespace-nowrap">
             {cursorLabel}
           </span>
         )}

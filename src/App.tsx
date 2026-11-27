@@ -6,8 +6,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Background from './components/Background'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
+import About from './components/About'
 import Skills from './components/Skills'
 import Projects from './components/Projects'
+import Education from './components/Education'
+import Contact from './components/Contact'
 import Footer from './components/Footer'
 import Preloader from './components/Preloader'
 import CustomCursor from './components/CustomCursor'
@@ -68,8 +71,9 @@ function App() {
       if (target === 'top') {
         window.scrollTo({ top: 0, behavior: 'auto' })
       } else {
-        const el = document.querySelector(target)
-        el?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+        document
+          .querySelector(target)
+          ?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' })
       }
     },
     [prefersReducedMotion]
@@ -77,7 +81,7 @@ function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen relative font-sans bg-[#060913] text-slate-200">
+      <div className="min-h-screen relative font-sans bg-[#040711] text-slate-200">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[110] focus:rounded-md focus:bg-cyan-400 focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:text-slate-950"
@@ -100,8 +104,11 @@ function App() {
 
         <main id="main-content" className="relative z-10 pt-20">
           <Hero ready={preloaderDone} onNavigate={handleNavigate} />
+          <About />
           <Skills />
           <Projects />
+          <Education />
+          <Contact />
         </main>
 
         <Footer />

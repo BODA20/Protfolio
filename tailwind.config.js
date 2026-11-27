@@ -8,18 +8,11 @@ export default {
     extend: {
       colors: {
         cloud: {
-          bg: '#060913',
-          surface: '#0b1222',
-          elevated: '#101a30',
+          bg: '#040711',
+          surface: '#091022',
+          elevated: '#0f1933',
           cyan: '#00d4ff',
           blue: '#0ea5e9',
-          border: 'rgba(56, 189, 248, 0.18)',
-        },
-        aws: {
-          navy: '#060913',
-          orange: '#00d4ff',
-          blue: '#0ea5e9',
-          dark: '#0a101f',
           border: 'rgba(56, 189, 248, 0.16)',
         },
       },
