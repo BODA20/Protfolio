@@ -57,6 +57,14 @@ function App() {
     })
   }, [])
 
+  const handleLockScroll = useCallback(() => {
+    lenisRef.current?.stop()
+  }, [])
+
+  const handleUnlockScroll = useCallback(() => {
+    lenisRef.current?.start()
+  }, [])
+
   const handleNavigate = useCallback(
     (target: string) => {
       if (lenisRef.current && !prefersReducedMotion) {
@@ -106,7 +114,7 @@ function App() {
           <Hero ready={preloaderDone} onNavigate={handleNavigate} />
           <About />
           <Skills />
-          <Projects />
+          <Projects onLockScroll={handleLockScroll} onUnlockScroll={handleUnlockScroll} />
           <Education />
           <Contact />
         </main>
