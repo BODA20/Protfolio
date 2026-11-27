@@ -1,7 +1,30 @@
 import { useEffect, useRef } from 'react'
+import { useDeviceCapabilities } from '../hooks/useDeviceCapabilities'
 
+interface NodeParticle {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  radius: number
+  pulsePhase: number
+}
+
+interface DataPulse {
+  fromIdx: number
+  toIdx: number
+  progress: number
+  speed: number
+}
+
+/**
+ * 60fps Cloud Infrastructure Topology Canvas:
+ * Renders glowing electric-cyan server nodes, dynamic network mesh edges,
+ * traveling data-flow pulses, and mouse-reactive links.
+ */
 const Background = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { prefersReducedMotion, isTouchDevice } = useDeviceCapabilities()
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -9,110 +32,200 @@ const Background = () => {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    canvas.width = window.innerWidth
-    canvas.height = window.innerHeight
+    let width = window.innerWidth
+    let height = window.innerHeight
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
-    const particles: { x: number, y: number, vx: number, vy: number, size: number }[] = []
-    const numParticles = Math.floor(window.innerWidth / 15)
-    
-    for (let i = 0; i < numParticles; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: (Math.random() - 0.5) * 0.5,
-        size: Math.random() * 2 + 1
-      })
+    const configureCanvas = () => {
+      width = window.innerWidth
+      height = window.innerHeight
+      canvas.width = Math.floor(width * dpr)
+      canvas.height = Math.floor(height * dpr)
+      canvas.style.width = `${width}px`
+      canvas.style.height = `${height}px`
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
 
-    let mouseX = -1000
-    let mouseY = -1000
+    configureCanvas()
+
+    const isCompact = width < 768
+    const nodeCount = isCompact ? 26 : 56
+    const maxLinkDist = isCompact ? 115 : 150
+    const mouseLinkDist = 180
+
+    const nodes: NodeParticle[] = Array.from({ length: nodeCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.42,
+      vy: (Math.random() - 0.5) * 0.42,
+      radius: Math.random() * 1.6 + 1.2,
+      pulsePhase: Math.random() * Math.PI * 2,
+    }))
+
+    const pulses: DataPulse[] = []
+    let mouseX = -9999
+    let mouseY = -9999
+    let scrollOffset = window.scrollY
+    let animId = 0
+    let resizeTimer = 0
+    let frameCount = 0
 
     const onMouseMove = (e: MouseEvent) => {
+      if (isTouchDevice) return
       mouseX = e.clientX
       mouseY = e.clientY
     }
 
-    window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('resize', () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
-    })
+    const onMouseLeave = () => {
+      mouseX = -9999
+      mouseY = -9999
+    }
 
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      
-      // Draw grid
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)'
+    const onScroll = () => {
+      scrollOffset = window.scrollY
+    }
+
+    const onResize = () => {
+      window.clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(configureCanvas, 120)
+    }
+
+    window.addEventListener('mousemove', onMouseMove, { passive: true })
+    document.addEventListener('mouseleave', onMouseLeave)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
+
+    const drawFrame = (animate: boolean) => {
+      ctx.clearRect(0, 0, width, height)
+
+      // Subtle architectural grid with mild vertical scroll parallax
+      const gridSize = 64
+      const parallaxY = (scrollOffset * 0.12) % gridSize
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.035)'
       ctx.lineWidth = 1
-      const gridSize = 50
-      for (let x = 0; x < canvas.width; x += gridSize) {
-        ctx.beginPath()
+      ctx.beginPath()
+      for (let x = 0; x < width; x += gridSize) {
         ctx.moveTo(x, 0)
-        ctx.lineTo(x, canvas.height)
-        ctx.stroke()
+        ctx.lineTo(x, height)
       }
-      for (let y = 0; y < canvas.height; y += gridSize) {
-        ctx.beginPath()
+      for (let y = -parallaxY; y < height; y += gridSize) {
         ctx.moveTo(0, y)
-        ctx.lineTo(canvas.width, y)
-        ctx.stroke()
+        ctx.lineTo(width, y)
       }
+      ctx.stroke()
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i]
-        p.x += p.vx
-        p.y += p.vy
+      frameCount++
 
-        if (p.x < 0 || p.x > canvas.width) p.vx *= -1
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1
+      for (let i = 0; i < nodes.length; i++) {
+        const p = nodes[i]
+        if (animate) {
+          p.x += p.vx
+          p.y += p.vy
+          p.pulsePhase += 0.025
 
-        ctx.fillStyle = 'rgba(0, 126, 185, 0.6)'
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
-        ctx.fill()
-
-        // Interaction with mouse
-        const dxMouse = mouseX - p.x
-        const dyMouse = mouseY - p.y
-        const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse)
-        if (distMouse < 150) {
-          ctx.strokeStyle = `rgba(255, 153, 0, ${1 - distMouse / 150})`
-          ctx.lineWidth = 1.5
-          ctx.beginPath()
-          ctx.moveTo(p.x, p.y)
-          ctx.lineTo(mouseX, mouseY)
-          ctx.stroke()
+          if (p.x < 0 || p.x > width) p.vx *= -1
+          if (p.y < 0 || p.y > height) p.vy *= -1
         }
 
-        // Connections between particles
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j]
+        const glowAlpha = 0.45 + 0.35 * Math.sin(p.pulsePhase)
+        ctx.fillStyle = `rgba(0, 212, 255, ${glowAlpha})`
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2)
+        ctx.fill()
+
+        // Mouse proximity links
+        if (!isTouchDevice && mouseX > -1000) {
+          const dxM = mouseX - p.x
+          const dyM = mouseY - p.y
+          const distM = Math.hypot(dxM, dyM)
+          if (distM < mouseLinkDist) {
+            const strength = 1 - distM / mouseLinkDist
+            ctx.strokeStyle = `rgba(0, 212, 255, ${0.55 * strength})`
+            ctx.lineWidth = 1.15
+            ctx.beginPath()
+            ctx.moveTo(p.x, p.y)
+            ctx.lineTo(mouseX, mouseY)
+            ctx.stroke()
+          }
+        }
+
+        // Mesh connections between nearby nodes
+        for (let j = i + 1; j < nodes.length; j++) {
+          const p2 = nodes[j]
           const dx = p.x - p2.x
           const dy = p.y - p2.y
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          if (dist < 100) {
-            ctx.strokeStyle = `rgba(0, 126, 185, ${0.2 * (1 - dist / 100)})`
-            ctx.lineWidth = 1
+          const dist = Math.hypot(dx, dy)
+          if (dist < maxLinkDist) {
+            const alpha = 0.22 * (1 - dist / maxLinkDist)
+            ctx.strokeStyle = `rgba(14, 165, 233, ${alpha})`
+            ctx.lineWidth = 0.9
             ctx.beginPath()
             ctx.moveTo(p.x, p.y)
             ctx.lineTo(p2.x, p2.y)
             ctx.stroke()
+
+            // Spawn occasional data-flow packet along active edge
+            if (animate && pulses.length < 10 && frameCount % 18 === 0 && Math.random() < 0.035) {
+              pulses.push({
+                fromIdx: i,
+                toIdx: j,
+                progress: 0,
+                speed: 0.02 + Math.random() * 0.02,
+              })
+            }
           }
         }
       }
-      requestAnimationFrame(draw)
+
+      // Render moving data-packet pulses
+      if (animate) {
+        for (let k = pulses.length - 1; k >= 0; k--) {
+          const pulse = pulses[k]
+          pulse.progress += pulse.speed
+          if (pulse.progress >= 1) {
+            pulses.splice(k, 1)
+            continue
+          }
+          const from = nodes[pulse.fromIdx]
+          const to = nodes[pulse.toIdx]
+          const px = from.x + (to.x - from.x) * pulse.progress
+          const py = from.y + (to.y - from.y) * pulse.progress
+
+          ctx.fillStyle = 'rgba(165, 243, 252, 0.95)'
+          ctx.beginPath()
+          ctx.arc(px, py, 1.8, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
     }
 
-    draw()
+    if (prefersReducedMotion) {
+      drawFrame(false)
+    } else {
+      const loop = () => {
+        if (!document.hidden) {
+          drawFrame(true)
+        }
+        animId = requestAnimationFrame(loop)
+      }
+      animId = requestAnimationFrame(loop)
+    }
 
-    return () => window.removeEventListener('mousemove', onMouseMove)
-  }, [])
+    return () => {
+      cancelAnimationFrame(animId)
+      window.clearTimeout(resizeTimer)
+      window.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseleave', onMouseLeave)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [prefersReducedMotion, isTouchDevice])
 
   return (
-    <canvas 
-      ref={canvasRef} 
-      className="fixed inset-0 w-full h-full z-0 pointer-events-none opacity-60"
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="fixed inset-0 z-0 h-full w-full pointer-events-none opacity-75"
     />
   )
 }
