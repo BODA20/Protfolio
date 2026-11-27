@@ -20,23 +20,24 @@ interface HeroProps {
 }
 
 /**
- * Hero section featuring split-text kinetic typography beside a lazy-loaded
- * 3D Rapier physics lanyard badge (falling back to CSS tilt on mobile/reduced-motion).
+ * Hero section featuring split-text kinetic typography beside a persistent
+ * lazy-loaded 3D Rapier physics lanyard badge (CSS-tilt fallback on mobile/reduced-motion).
  */
 const Hero = ({ ready, onNavigate }: HeroProps) => {
   const sectionRef = useRef<HTMLElement>(null)
   const textColRef = useRef<HTMLDivElement>(null)
-  const [mount3D, setMount3D] = useState(false)
   const { prefersReducedMotion, isTouchDevice } = useDeviceCapabilities()
+  const [isDesktopWidth, setIsDesktopWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  )
 
   useEffect(() => {
-    // Only mount heavy 3D physics canvas on capable desktop devices after preloader completes
-    if (ready && !prefersReducedMotion && !isTouchDevice && window.innerWidth >= 1024) {
-      setMount3D(true)
-    } else {
-      setMount3D(false)
-    }
-  }, [ready, prefersReducedMotion, isTouchDevice])
+    const onResize = () => setIsDesktopWidth(window.innerWidth >= 1024)
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const use3D = isDesktopWidth && !prefersReducedMotion && !isTouchDevice
 
   useEffect(() => {
     if (!ready) return
@@ -152,11 +153,11 @@ const Hero = ({ ready, onNavigate }: HeroProps) => {
           </div>
         </div>
 
-        {/* Right: Lazy-loaded 3D Physics Lanyard or Responsive CSS-Tilt Card */}
+        {/* Right: Persistent 3D Physics Canvas mounted once (empty suspense placeholder prevents static card flash) */}
         <div className="lg:col-span-5 flex items-center justify-center">
-          {mount3D ? (
-            <Suspense fallback={<LanyardFallback />}>
-              <LanyardScene />
+          {use3D ? (
+            <Suspense fallback={<div className="h-[460px] sm:h-[520px] w-full" aria-hidden="true" />}>
+              <LanyardScene ready={ready} />
             </Suspense>
           ) : (
             <LanyardFallback />

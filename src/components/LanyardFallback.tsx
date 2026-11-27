@@ -2,8 +2,8 @@ import { useState, MouseEvent } from 'react'
 import { useDeviceCapabilities } from '../hooks/useDeviceCapabilities'
 
 /**
- * Mobile / reduced-motion / Suspense fallback lanyard badge with smooth CSS 3D tilt
- * and graceful fallback if /public/profile.jpg is not yet provided.
+ * Mobile / reduced-motion lanyard badge with smooth CSS 3D tilt,
+ * centered /profile.jpg portrait, and error-logged fallback.
  */
 const LanyardFallback = () => {
   const [imgError, setImgError] = useState(false)
@@ -48,7 +48,6 @@ const LanyardFallback = () => {
         }}
         className="relative w-64 sm:w-72 rounded-2xl border border-cyan-400/35 bg-gradient-to-br from-[#0b152c] via-[#070d1c] to-[#040711] p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65),0_0_32px_rgba(0,212,255,0.14)] overflow-hidden"
       >
-        {/* Dynamic holographic glare */}
         <div
           aria-hidden="true"
           style={{
@@ -62,16 +61,19 @@ const LanyardFallback = () => {
         />
 
         {/* Slot cutout */}
-        <div className="mx-auto mb-5 h-2 w-14 rounded-full bg-[#040711] border border-cyan-400/25" />
+        <div className="mx-auto mb-4 h-2 w-14 rounded-full bg-[#040711] border border-cyan-400/25" />
 
         {/* Profile photo or monogram fallback */}
-        <div className="relative mx-auto mb-5 h-28 w-28 overflow-hidden rounded-2xl border-2 border-cyan-400/50 bg-[#040711] shadow-[0_0_24px_rgba(0,212,255,0.2)]">
+        <div className="relative mx-auto mb-5 h-32 w-32 overflow-hidden rounded-2xl border-2 border-cyan-400/55 bg-[#040711] shadow-[0_0_24px_rgba(0,212,255,0.2)]">
           {!imgError ? (
             <img
               src="/profile.jpg"
-              alt="Abdelrahman profile"
-              onError={() => setImgError(true)}
-              className="h-full w-full object-cover"
+              alt="Abdelrahman portrait"
+              onError={() => {
+                console.error('[LanyardFallback] Failed to load profile image at path: /profile.jpg')
+                setImgError(true)
+              }}
+              className="h-full w-full object-cover object-[50%_32%]"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-cyan-500/20 to-sky-900/40 font-display text-3xl font-bold text-cyan-300">
